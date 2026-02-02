@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banana Catch with Razzi, Ronny & Snuggles!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #gameContainer {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 100%);
+        }
+
+        #canvas {
+            display: block;
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 50%, #90EE90 100%);
+        }
+
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        h1 {
+            color: #FF6B6B;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #4ECDC4;
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s;
+            font-family: 'Comic Sans MS', cursive;
+        }
+
+        .button:hover {
+            transform: scale(1.1);
+        }
+
+        .character-select {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+
+        .character-card {
+            background: white;
+            border: 4px solid transparent;
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .character-card:hover {
+            transform: translateY(-5px);
+            border-color: #FFD93D;
+        }
+
+        .character-card.selected {
+            border-color: #6BCB77;
+            box-shadow: 0 0 20px rgba(107, 203, 119, 0.5);
+        }
+
+        .character-card canvas {
+            display: block;
+            width: 100px;
+            height: 100px;
+        }
+
+        .character-card p {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        #scoreBoard {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 5;
+        }
+
+        #instructions {
+            margin: 20px 0;
+            color: #555;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #musicToggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.2em;
+            z-index: 5;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+
+        <div id="scoreBoard" class="hidden">
+            Score: <span id="score">0</span> | Lives: <span id="lives">3</span>
+        </div>
+
+        <button id="musicToggle">🔊 Music ON</button>
+
+        <div id="startScreen">
+            <h1>🍌 Banana Catch! 🍌</h1>
+            <div id="instructions">
+                <p><strong>Choose your monkey friend:</strong></p>
+            </div>
+            <div class="character-select">
+                <div class="character-card selected" data-character="snuggles">
+                    <canvas id="snugglesPreview" width="100" height="100"></canvas>
+                    <p>Snuggles</p>
+                    <p style="font-size: 0.8em; color: #666;">Smallest & Quick!</p>
+                </div>
+                <div class="character-card" data-character="ronny">
+                    <canvas id="ronnyPreview" width="100" height="100"></canvas>
+                    <p>Ronny</p>
+                    <p style="font-size: 0.8em; color: #666;">Balanced!</p>
+                </div>
+                <div class="character-card" data-character="razzi">
+                    <canvas id="razziPreview" width="100" height="100"></canvas>
+                    <p>Razzi</p>
+                    <p style="font-size: 0.8em; color: #666;">Big & Strong!</p>
+                </div>
+            </div>
+            <p style="margin: 20px 0; color: #555;">Use ← → arrow keys or A/D to move</p>
+            <p style="color: #555;">Catch bananas to score points! Don't let them hit the ground!</p>
+            <button class="button" id="startButton">Start Game!</button>
+        </div>
+
+        <div id="gameOverScreen" class="hidden">
+            <h2>Game Over!</h2>
+            <p style="font-size: 2em; margin: 20px 0; color: #FF6B6B;">Final Score: <span id="finalScore">0</span></p>
+            <button class="button" id="restartButton">Play Again!</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Audio Context for playful music
+        let audioContext;
+        let musicPlaying = false;
+        let oscillators = [];
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playBackgroundMusic() {
+            if (!audioContext || musicPlaying) return;
+
+            initAudio();
+            musicPlaying = true;
+
+            // Create a simple cheerful melody
+            const notes = [
+                { freq: 523.25, time: 0 },    // C5
+                { freq: 587.33, time: 0.3 },  // D5
+                { freq: 659.25, time: 0.6 },  // E5
+                { freq: 523.25, time: 0.9 },  // C5
+                { freq: 659.25, time: 1.2 },  // E5
+                { freq: 783.99, time: 1.5 },  // G5
+                { freq: 880.00, time: 1.8 },  // A5
+                { freq: 783.99, time: 2.1 },  // G5
+            ];
+
+            function playMelody() {
+                if (!musicPlaying) return;
+
+                notes.forEach(note => {
+                    setTimeout(() => {
+                        if (!musicPlaying) return;
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+
+                        osc.frequency.value = note.freq;
+                        osc.type = 'sine';
+
+                        gain.gain.setValueAtTime(0.1, audioContext.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+
+                        osc.start(audioContext.currentTime);
+                        osc.stop(audioContext.currentTime + 0.2);
+
+                        oscillators.push(osc);
+                    }, note.time * 1000);
+                });
+
+                setTimeout(() => {
+                    if (musicPlaying) playMelody();
+                }, 2400);
+            }
+
+            playMelody();
+        }
+
+        function stopMusic() {
+            musicPlaying = false;
+            oscillators.forEach(osc => {
+                try { osc.stop(); } catch(e) {}
+            });
+            oscillators = [];
+        }
+
+        function playCatchSound() {
+            if (!audioContext) return;
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+
+            osc.frequency.value = 800;
+            osc.type = 'square';
+
+            gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+
+            osc.start(audioContext.currentTime);
+            osc.stop(audioContext.currentTime + 0.1);
+        }
+
+        function playMissSound() {
+            if (!audioContext) return;
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+
+            osc.frequency.value = 200;
+            osc.type = 'sawtooth';
+
+            gain.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+
+            osc.start(audioContext.currentTime);
+            osc.stop(audioContext.currentTime + 0.2);
+        }
+
+        // Draw monkey faces
+        function drawMonkeyFace(ctx, x, y, size, character) {
+            ctx.save();
+
+            // Head
+            ctx.fillStyle = character === 'razzi' ? '#8B7355' : character === 'ronny' ? '#A0826D' : '#B8956A';
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ears
+            ctx.beginPath();
+            ctx.arc(x - size * 0.8, y - size * 0.3, size * 0.4, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.8, y - size * 0.3, size * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Face
+            ctx.fillStyle = '#F5DEB3';
+            ctx.beginPath();
+            ctx.ellipse(x, y + size * 0.2, size * 0.7, size * 0.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(x - size * 0.3, y - size * 0.1, size * 0.15, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.3, y - size * 0.1, size * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eye shine
+            ctx.fillStyle = '#FFF';
+            ctx.beginPath();
+            ctx.arc(x - size * 0.25, y - size * 0.15, size * 0.07, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.35, y - size * 0.15, size * 0.07, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Nose
+            ctx.fillStyle = '#D2691E';
+            ctx.beginPath();
+            ctx.ellipse(x, y + size * 0.15, size * 0.15, size * 0.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Smile
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = size * 0.08;
+            ctx.beginPath();
+            ctx.arc(x, y + size * 0.2, size * 0.4, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+
+            // Hair tuft for Razzi (spiky)
+            if (character === 'razzi') {
+                ctx.fillStyle = '#654321';
+                for (let i = 0; i < 5; i++) {
+                    ctx.beginPath();
+                    const angle = (Math.PI / 4) * i - Math.PI / 2;
+                    const hairX = x + Math.cos(angle) * size * 0.5;
+                    const hairY = y + Math.sin(angle) * size * 0.5;
+                    ctx.moveTo(hairX, hairY);
+                    ctx.lineTo(hairX + Math.cos(angle) * size * 0.5, hairY + Math.sin(angle) * size * 0.5);
+                    ctx.lineWidth = size * 0.15;
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // Draw preview faces
+        ['snuggles', 'ronny', 'razzi'].forEach(char => {
+            const previewCanvas = document.getElementById(char + 'Preview');
+            const previewCtx = previewCanvas.getContext('2d');
+            drawMonkeyFace(previewCtx, 50, 50, 35, char);
+        });
+
+        // Game variables
+        let selectedCharacter = 'snuggles';
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let player = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            size: 40,
+            speed: 8
+        };
+        let bananas = [];
+        let keys = {};
+        let bananaSpeed = 2;
+        let spawnRate = 1500;
+        let lastSpawn = 0;
+
+        // Character selection
+        document.querySelectorAll('.character-card').forEach(card => {
+            card.addEventListener('click', function() {
+                document.querySelectorAll('.character-card').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedCharacter = this.dataset.character;
+
+                // Update player size based on character
+                if (selectedCharacter === 'snuggles') {
+                    player.size = 35;
+                    player.speed = 10;
+                } else if (selectedCharacter === 'ronny') {
+                    player.size = 40;
+                    player.speed = 8;
+                } else {
+                    player.size = 50;
+                    player.speed = 6;
+                }
+            });
+        });
+
+        // Music toggle
+        document.getElementById('musicToggle').addEventListener('click', function() {
+            initAudio();
+            if (musicPlaying) {
+                stopMusic();
+                this.textContent = '🔇 Music OFF';
+            } else {
+                playBackgroundMusic();
+                this.textContent = '🔊 Music ON';
+            }
+        });
+
+        // Start game
+        document.getElementById('startButton').addEventListener('click', startGame);
+        document.getElementById('restartButton').addEventListener('click', () => {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            startGame();
+        });
+
+        function startGame() {
+            initAudio();
+            if (!musicPlaying) {
+                playBackgroundMusic();
+                document.getElementById('musicToggle').textContent = '🔊 Music ON';
+            }
+
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('scoreBoard').classList.remove('hidden');
+
+            score = 0;
+            lives = 3;
+            bananas = [];
+            bananaSpeed = 2;
+            spawnRate = 1500;
+            player.x = canvas.width / 2;
+            gameRunning = true;
+
+            updateScore();
+            lastSpawn = Date.now();
+            gameLoop();
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+        }
+
+        // Input handling
+        window.addEventListener('keydown', e => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', e => {
+            keys[e.key] = false;
+        });
+
+        // Banana object
+        function createBanana() {
+            return {
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: -30,
+                size: 20,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.1
+            };
+        }
+
+        function drawBanana(banana) {
+            ctx.save();
+            ctx.translate(banana.x, banana.y);
+            ctx.rotate(banana.rotation);
+
+            // Banana body
+            ctx.fillStyle = '#FFE135';
+            ctx.beginPath();
+            ctx.arc(0, 0, banana.size, 0.2, Math.PI - 0.2);
+            ctx.arc(0, -banana.size * 0.3, banana.size * 0.7, Math.PI - 0.2, 0.2);
+            ctx.closePath();
+            ctx.fill();
+
+            // Banana details
+            ctx.strokeStyle = '#F4D03F';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-banana.size * 0.5, 0);
+            ctx.quadraticCurveTo(0, -banana.size * 0.5, banana.size * 0.5, 0);
+            ctx.stroke();
+
+            // Stem
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(-banana.size * 0.1, -banana.size * 1.2, banana.size * 0.2, banana.size * 0.5);
+
+            ctx.restore();
+        }
+
+        function drawPlayer() {
+            // Body
+            ctx.fillStyle = selectedCharacter === 'razzi' ? '#8B7355' : selectedCharacter === 'ronny' ? '#A0826D' : '#B8956A';
+            ctx.beginPath();
+            ctx.ellipse(player.x, player.y + player.size, player.size * 0.6, player.size * 0.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Arms
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.lineWidth = player.size * 0.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(player.x - player.size * 0.4, player.y + player.size * 0.5);
+            ctx.lineTo(player.x - player.size * 0.9, player.y + player.size * 1.2);
+            ctx.moveTo(player.x + player.size * 0.4, player.y + player.size * 0.5);
+            ctx.lineTo(player.x + player.size * 0.9, player.y + player.size * 1.2);
+            ctx.stroke();
+
+            // Head
+            drawMonkeyFace(ctx, player.x, player.y, player.size, selectedCharacter);
+        }
+
+        function checkCollision(banana) {
+            const dx = banana.x - player.x;
+            const dy = banana.y - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            return distance < player.size + banana.size;
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            for (let i = 0; i < 3; i++) {
+                const x = (Date.now() * 0.02 + i * 300) % (canvas.width + 200) - 100;
+                ctx.beginPath();
+                ctx.arc(x, 100 + i * 50, 30, 0, Math.PI * 2);
+                ctx.arc(x + 25, 100 + i * 50, 35, 0, Math.PI * 2);
+                ctx.arc(x + 50, 100 + i * 50, 30, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Player movement
+            if ((keys['ArrowLeft'] || keys['a'] || keys['A']) && player.x > player.size) {
+                player.x -= player.speed;
+            }
+            if ((keys['ArrowRight'] || keys['d'] || keys['D']) && player.x < canvas.width - player.size) {
+                player.x += player.speed;
+            }
+
+            // Spawn bananas
+            if (Date.now() - lastSpawn > spawnRate) {
+                bananas.push(createBanana());
+                lastSpawn = Date.now();
+
+                // Increase difficulty
+                if (spawnRate > 500) spawnRate -= 10;
+                if (bananaSpeed < 6) bananaSpeed += 0.05;
+            }
+
+            // Update and draw bananas
+            for (let i = bananas.length - 1; i >= 0; i--) {
+                const banana = bananas[i];
+                banana.y += bananaSpeed;
+                banana.rotation += banana.rotationSpeed;
+
+                if (checkCollision(banana)) {
+                    score += 10;
+                    updateScore();
+                    playCatchSound();
+                    bananas.splice(i, 1);
+                } else if (banana.y > canvas.height) {
+                    lives--;
+                    updateScore();
+                    playMissSound();
+                    bananas.splice(i, 1);
+
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                } else {
+                    drawBanana(banana);
+                }
+            }
+
+            drawPlayer();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            player.y = canvas.height - 100;
+        });
+    </script>
+</body>
+</html>
